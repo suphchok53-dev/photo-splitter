@@ -1366,7 +1366,7 @@ button:disabled{opacity:.45;cursor:not-allowed;}
     </div>
     <div class="modal-footer">
       <button class="btn-primary" id="inspectorPrintBtn" style="margin-right:auto;">🖨️ ปริ้นเพลตนี้ (Fit to Page)</button>
-      <button class="btn-dark" id="inspectorDownloadZipBtn">📦 โหลดครบทุกแผ่น (.ZIP)</button>
+      <button class="btn-dark" id="inspectorDownloadZipBtn">📄 โหลดครบทุกแผ่น (.PDF ไฟล์เดียว)</button>
       <button onclick="closeModal('inspectorModal')">ปิด</button>
     </div>
   </div>
@@ -3034,20 +3034,22 @@ function openPlateInspector(r, c) {
     }
   };
 
-  // Bundle all sheets of this plate into 1 ZIP (never blocked by browser popup blocker)
+  // Save all sheets of this plate as ONE PDF (no unzipping needed)
   const zipBtn = document.getElementById('inspectorDownloadZipBtn');
   zipBtn.onclick = async () => {
     zipBtn.disabled = true;
     const origText = zipBtn.textContent;
-    zipBtn.textContent = '⏳ กำลังรวมไฟล์...';
+    zipBtn.textContent = '⏳ กำลังสร้าง PDF...';
     try {
-      const zip = new PureZipBuilder();
+      const pages = [];
       for (const sh of sheets) {
-        const blob = await renderSubSheetBlob(sh, codeName, plateCode, 300, 'image/png');
-        const buf = new Uint8Array(await blob.arrayBuffer());
-        zip.addFile(`${codeName}_${plateCode}_${sh.tag}.png`, buf);
+        const blob = await renderSubSheetBlob(sh, codeName, plateCode, 300, 'image/jpeg');
+        const jpeg = new Uint8Array(await blob.arrayBuffer());
+        const pxW = Math.round((sh.w_mm / 25.4) * 300);
+        const pxH = Math.round((sh.h_mm / 25.4) * 300);
+        pages.push({ jpeg, pxW, pxH, wMM: sh.w_mm, hMM: sh.h_mm });
       }
-      triggerDownload(zip.buildBlob(), `${codeName}_${plateCode}_AllSheets.zip`);
+      triggerDownload(buildPdfBlob(pages), `${codeName}_${plateCode}_${state.paperMode}.pdf`);
     } finally {
       zipBtn.disabled = false;
       zipBtn.textContent = origText;
