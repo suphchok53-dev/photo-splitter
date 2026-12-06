@@ -1204,19 +1204,20 @@ button:disabled{opacity:.45;cursor:not-allowed;}
       <div class="field">
         <label>ระยะเว้นขอบขาวกันล้ำกระดาษ (Safe Margin)</label>
         <select id="printMarginSelect" onchange="onPrintMarginChange()">
-          <option value="6" selected>เว้นขอบขาว 6 มม. + มาร์คตัดขอบ (แนะนำ • กด Fit to Page)</option>
+          <option value="0" selected>แบบ 1: ไร้ขอบ เต็มแผ่น (ตั้งสเกล 100% • เครื่องปริ้นไร้ขอบ)</option>
+          <option value="4">แบบ 2: Fit to Page (เว้นขอบขาว 4 มม. ไม่มีมาร์ค • ให้เครื่องคร็อบ/ย่อพอดี)</option>
+          <option value="6">เว้นขอบขาว 6 มม. + มาร์คตัดขอบ (ภาพจะถูกย่อเล็กลง)</option>
           <option value="10">เว้นขอบขาว 10 มม. + มาร์คตัดขอบ (จับตัดขอบง่ายขึ้น)</option>
-          <option value="0">เต็มแผ่น 0 มม. (ให้เครื่องปริ้นย่อ Fit to Page เอง)</option>
         </select>
       </div>
 
       <label class="checkbox-row" id="cropMarksRow">
-        <input type="checkbox" id="includeCropMarks" checked />
+        <input type="checkbox" id="includeCropMarks" />
         <span>ใส่เส้นมาร์คตัดขอบ 4 มุม (ไม่ทับภาพ)</span>
       </label>
 
       <label class="checkbox-row" id="trimLabelRow">
-        <input type="checkbox" id="includeTrimLabel" checked />
+        <input type="checkbox" id="includeTrimLabel" />
         <span>พิมพ์รหัสช่อง & ทิศด้านบนไว้ในขอบขาว (ตัดทิ้งได้)</span>
       </label>
 
@@ -1429,7 +1430,7 @@ button:disabled{opacity:.45;cursor:not-allowed;}
 <div class="modal-backdrop" id="zipExportModal" onclick="if(event.target===this && !state.isExporting) closeModal('zipExportModal')">
   <div class="modal modal-sm">
     <div class="modal-header">
-      <span>📦 ส่งออกชิ้นส่วนกระดาษ (.ZIP)</span>
+      <span id="exportModalTitle">📦 ส่งออกชิ้นส่วนกระดาษ (.ZIP)</span>
       <button class="btn-sm" id="closeZipModalBtn" onclick="closeModal('zipExportModal')">✕</button>
     </div>
     <div class="modal-body">
@@ -3117,9 +3118,9 @@ window.addEventListener('afterprint', () => {
 function updateDynamicPageOrientation() {
   const styleEl = document.getElementById('dynamicPrintPageStyle');
   if (state.paperMode === 'A3') {
-    styleEl.textContent = '@page { size: A3 landscape; margin: 0; }';
+    styleEl.textContent = '@page { size: A3 landscape; margin: 0; } @media print{.print-page{width:420mm!important;height:297mm!important}.print-page img{width:100%!important;height:100%!important;object-fit:fill!important}}';
   } else {
-    styleEl.textContent = '@page { size: A4 portrait; margin: 0; }';
+    styleEl.textContent = '@page { size: A4 portrait; margin: 0; } @media print{.print-page{width:210mm!important;height:297mm!important}.print-page img{width:100%!important;height:100%!important;object-fit:fill!important}}';
   }
 }
 
@@ -3338,6 +3339,7 @@ function finishCanvasExport(canvas, asPdf, baseName, label) {
 function onExportFormatChange() {
   const isPdf = document.getElementById('exportFormat').value === 'pdf';
   document.getElementById('folderModeField').style.display = isPdf ? 'none' : '';
+  document.getElementById('exportModalTitle').textContent = isPdf ? '📄 บันทึกเป็น PDF ไฟล์เดียว (เรียงตามเพลต • ไม่ต้องแตกไฟล์)' : '📦 ส่งออกชิ้นส่วนกระดาษ (.ZIP)';
   document.getElementById('startZipBtn').textContent = isPdf ? '📄 เริ่มสร้างและดาวน์โหลด PDF' : '📦 เริ่มสร้างและดาวน์โหลด .ZIP';
 }
 
@@ -3546,7 +3548,7 @@ function updateZipSummary() {
   const sheets = plates * (state.paperMode === 'A3' ? 2 : 4);
   const { marginMM } = getPrintMarginSettings();
   document.getElementById('exportSummaryText').innerHTML =
-    `จะสร้างไฟล์ภาพจำนวน <strong>${sheets.toLocaleString()} แผ่น</strong> (${plates.toLocaleString()} เพลต • ${state.paperMode})<br/>โหมดขอบปริ้น: <strong>${marginMM > 0 ? `เว้นขอบขาว ${marginMM} มม. + มาร์คตัดขอบ (พร้อม Fit to Page)` : 'เต็มแผ่น 0 มม.'}</strong>`;
+    `จะสร้าง <strong>${sheets.toLocaleString()} แผ่น</strong> (${plates.toLocaleString()} เพลต • ${state.paperMode}) ${document.getElementById('exportFormat').value === 'pdf' ? 'รวมเป็น PDF ไฟล์เดียว เรียงตามเพลต' : ''}<br/>โหมดขอบปริ้น: <strong>${marginMM > 0 ? `เว้นขอบขาว ${marginMM} มม. (Fit to Page)` : 'ไร้ขอบ เต็มแผ่น 0 มม.'}</strong>`;
   document.getElementById('exportLargeWarn').style.display = sheets > 800 ? 'block' : 'none';
 }
 
